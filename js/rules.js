@@ -130,6 +130,19 @@ export function isAttacked(board, target, bySide) {
   return false;
 }
 
+// Squares of non-pinned `bySide` pieces that attack `target`.
+export function attackersOf(board, target, bySide) {
+  const out = [], tmp = [];
+  for (let i = 0; i < 64; i++) {
+    const p = board[i];
+    if (!p || p.side !== bySide || p.rooted) continue;
+    tmp.length = 0;
+    attacksFrom(board, i, tmp);
+    if (tmp.includes(target)) out.push(i);
+  }
+  return out;
+}
+
 export function kingSquare(board, side) {
   return board.findIndex((p) => p && p.type === 'king' && p.side === side);
 }
@@ -307,7 +320,7 @@ function pseudoAbilities(st, i, out) {
 
 // Applies an action that is already known to be legal. Returns the events the
 // renderer plays (animations and sounds listen to these, never to the board).
-export function apply(st, a) {
+export function apply(st, a, quick = false) {
   const { board } = st;
   const side = st.turn;
   const events = [];
@@ -374,6 +387,7 @@ export function apply(st, a) {
   st.turn = other(side);
   gainMana(st, st.turn);
   events.push({ type: 'turn', side: st.turn, mana: st.mana[st.turn] });
+  if (quick) return events; // search uses this: no end-of-game bookkeeping
 
   const replies = legalActions(st);
   const check = inCheck(st, st.turn);

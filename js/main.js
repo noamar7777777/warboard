@@ -7,6 +7,7 @@ import { defsSVG, figureSVG, TEAM } from './art.js';
 import * as FX from './fx.js';
 import { sfx, unlockAudio, startMusic, setVolume, vol } from './audio.js';
 import { Link, makeCode } from './net.js';
+import { chooseAction } from './ai.js';
 
 const $ = (s) => document.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms * speed()));
@@ -94,6 +95,7 @@ function buildTitle() {
     $('#clockSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
   });
   $('#btnLocal').onclick = () => { readMenu(); startLocal(); };
+  $('#btnAI').onclick = () => { readMenu(); startAI(); };
   $('#btnOnline').onclick = () => { readMenu(); startHost(); };
   $('#btnJoin').onclick = () => { readMenu(); startGuest(); };
   $('#btnHow').onclick = () => openOverlay('#rulesOverlay');
@@ -186,6 +188,25 @@ function startLocal() {
   app.names = { b: 'Azure', r: 'Crimson' };
   freshGame();
   enterGame();
+}
+
+function startAI() {
+  app.mode = 'ai';
+  app.mySide = 'b';
+  app.names = { b: app.myName, r: 'The Machine' };
+  freshGame();
+  enterGame();
+}
+
+function aiTurn() {
+  if (app.mode !== 'ai' || app.ended || !app.st || app.st.status !== 'playing' || app.st.turn === app.mySide || app.busy) return;
+  setTimeout(async () => {
+    if (app.mode !== 'ai' || app.ended || app.st.turn === app.mySide) return;
+    const a = chooseAction(app.st);
+    if (!a) return;
+    if (app.timed && app.st.ply >= 1) app.clocks[app.st.turn] += CONFIG.clock.incrementSec * 1000;
+    await perform(a, true);
+  }, 450 * speed());
 }
 
 function enterGame() {
@@ -449,6 +470,7 @@ function canAct() {
   if (!app.st || app.ended || app.busy || app.st.status !== 'playing') return false;
   return app.mode === 'local' || app.st.turn === app.mySide;
 }
+const vsPeople = () => app.mode !== 'ai';
 
 function onSquareClick(e) {
   const d = e.target.closest('.sqr'); if (!d) return;
@@ -531,6 +553,7 @@ async function perform(a, remote) {
   const end = events.find((e) => e.type === 'end');
   if (end) endGame(end.status, end.winner);
   else if (app.mode === 'online' && app.st.turn === app.mySide) sfx('turn');
+  else if (app.mode === 'ai') aiTurn();
 }
 
 function lastSquares(a) {
@@ -620,7 +643,7 @@ function renderCards() {
     const active = app.st.turn === side && app.st.status === 'playing' && !app.ended;
     const selP = app.sel >= 0 ? app.st.board[app.sel] : null;
     const preview = app.armed && selP && selP.side === side ? CONFIG.abilities[selP.type].cost : 0;
-    const youTag = app.mode === 'online' && side === app.mySide ? ' (you)' : '';
+    const youTag = app.mode !== 'local' && side === app.mySide ? ' (you)' : '';
     el.className = `pcard ${side} ${active ? 'active' : ''}`;
     const prevMana = el._mana;
     el.innerHTML = `
@@ -635,10 +658,10 @@ function renderCards() {
   }
   const tb = $('#turnBox');
   const turn = app.st.turn;
-  tb.className = `turnbox ${turn} ${app.mode === 'online' && turn === app.mySide ? 'mine' : ''}`;
+  tb.className = `turnbox ${turn} ${app.mode !== 'local' && turn === app.mySide ? 'mine' : ''}`;
   let txt;
   if (app.ended || app.st.status !== 'playing') txt = 'Battle over';
-  else if (app.mode === 'online') txt = turn === app.mySide ? 'Your move' : `${app.names[turn]} is thinking`;
+  else if (app.mode === 'online' || app.mode === 'ai') txt = turn === app.mySide ? 'Your move' : `${app.names[turn]} is thinking`;
   else txt = `${TEAM[turn].name} to move`;
   if (!app.ended && app.st.status === 'playing' && R.inCheck(app.st, turn)) txt += ' · Check!';
   $('#turnText').textContent = txt;
@@ -749,8 +772,9 @@ function endGame(status, winner) {
   saveSession();
   renderAll();
   const iWon = app.mode === 'local' ? true : winner === app.mySide;
+  const versus = app.mode !== 'local';
   const card = $('#endOverlay .end-card');
-  card.classList.toggle('lose', app.mode === 'online' && !iWon && !!winner);
+  card.classList.toggle('lose', versus && !iWon && !!winner);
   const reason = { checkmate: 'Checkmate', stalemate: 'Stalemate', resign: 'Surrender', timeout: 'Time ran out' }[status];
   $('#endEyebrow').textContent = reason;
   if (!winner) { $('#endTitle').textContent = 'Draw'; $('#endSub').textContent = 'No legal move left, and no check. Nobody wins.'; }
@@ -758,6 +782,7 @@ function endGame(status, winner) {
   else { $('#endTitle').textContent = iWon ? 'Victory' : 'Defeat'; $('#endSub').textContent = iWon ? `You beat ${esc(app.names[R.other(app.mySide)])}.` : `${esc(app.names[winner])} takes the board.`; }
   $('#endFigure').innerHTML = figureSVG('king', winner || 'b');
   $('#rematchNote').textContent = app.mode === 'online' ? 'Sides swap' : 'Play again';
+  void vsPeople;
   setTimeout(() => {
     $('#endOverlay').classList.add('show');
     if (winner && (app.mode === 'local' || iWon)) {
@@ -770,7 +795,7 @@ function endGame(status, winner) {
 
 function requestRematch() {
   sfx('click');
-  if (app.mode === 'local') { freshGame(); enterGame(); return; }
+  if (app.mode === 'local' || app.mode === 'ai') { freshGame(); enterGame(); return; }
   app.rematch.me = true;
   app.link.send({ t: 'rematch' });
   updateRematch();
