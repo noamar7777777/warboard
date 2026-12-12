@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WARBOARD</title>
+<meta name="description" content="Chess, with powers. A 1v1 fantasy battle in your browser.">
+<meta name="theme-color" content="#070a14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 L29 9 V23 L16 30 L3 23 V9 Z' fill='%23d9b45a'/%3E%3Cpath d='M16 7 L24 11.5 V20.5 L16 25 L8 20.5 V11.5 Z' fill='%230b1020'/%3E%3Cpath d='M11 12 L13.5 20 L16 14 L18.5 20 L21 12' stroke='%23d9b45a' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"><div class="fog f1"></div><div class="fog f2"></div><div class="vignette"></div></div>
+
+<!-- ============ TITLE ============ -->
+<section id="title" class="screen active">
+  <div class="title-wrap">
+    <div class="crest">
+      <div class="eyebrow">Two armies · One board · No luck</div>
+      <h1 class="logo"><span>WAR</span><span>BOARD</span></h1>
+      <p class="tag">Chess, with powers.</p>
+    </div>
+    <div class="lineup" id="lineup"></div>
+    <div class="menu" id="menu">
+      <label class="field">
+        <span>Your name</span>
+        <input id="nameInput" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Commander">
+      </label>
+      <div class="field">
+        <span>Clock</span>
+        <div class="seg" id="clockSeg">
+          <button data-clock="timed" class="on">5 min + 3s</button>
+          <button data-clock="none">No clock</button>
+        </div>
+      </div>
+      <div class="actions" id="hostActions">
+        <button class="btn primary" id="btnOnline"><b>Battle a friend online</b><small>Get a link, send it, play</small></button>
+        <button class="btn" id="btnLocal"><b>Same screen</b><small>Two players, one device</small></button>
+      </div>
+      <div class="actions hidden" id="joinActions">
+        <div class="invite-note" id="inviteNote">You were challenged to a battle.</div>
+        <button class="btn primary" id="btnJoin"><b>Join the battle</b><small id="joinCode"></small></button>
+      </div>
+      <button class="link" id="btnHow">How to play · the six heroes</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LOBBY ============ -->
+<section id="lobby" class="screen">
+  <div class="lobby-card">
+    <div class="eyebrow">Battle room</div>
+    <h2 id="lobbyTitle">Send this link to your opponent</h2>
+    <div class="share">
+      <input id="shareLink" readonly>
+      <button class="btn small primary" id="btnCopy">Copy</button>
+    </div>
+    <div class="waiting"><span class="pulse"></span><span id="lobbyStatus">Waiting for your opponent…</span></div>
+    <button class="link" id="btnLobbyBack">Cancel</button>
+  </div>
+</section>
+
+<!-- ============ GAME ============ -->
+<section id="game" class="screen">
+  <div class="layout">
+    <aside class="side left">
+      <div class="pcard" id="cardTop"></div>
+      <div class="turnbox" id="turnBox"><span class="turn-dot"></span><span id="turnText">Your move</span></div>
+      <div class="pcard" id="cardBottom"></div>
+    </aside>
+
+    <main class="board-col">
+      <div class="board-frame" id="frame">
+        <div class="frame-corner tl"></div><div class="frame-corner tr"></div><div class="frame-corner bl"></div><div class="frame-corner br"></div>
+        <div class="board" id="board">
+          <div class="squares" id="squares"></div>
+          <div class="marks" id="marks"></div>
+          <div class="pieces" id="pieces"></div>
+        </div>
+        <div class="coords files" id="filesLbl"></div>
+        <div class="coords ranks" id="ranksLbl"></div>
+      </div>
+      <div class="banner" id="banner"></div>
+    </main>
+
+    <aside class="side right">
+      <div class="info" id="info"></div>
+      <div class="log-wrap">
+        <div class="log-head">Battle log</div>
+        <ol class="log" id="log"></ol>
+      </div>
+      <div class="tools">
+        <button class="icon-btn" id="btnSettings" title="Settings">⚙</button>
+        <button class="icon-btn" id="btnRules" title="How to play">?</button>
+        <button class="icon-btn danger" id="btnResign" title="Surrender">⚑</button>
+      </div>
+    </aside>
+  </div>
+  <div class="net-status hidden" id="netStatus"></div>
+</section>
+
+<!-- ============ OVERLAYS ============ -->
+<div class="overlay" id="endOverlay">
+  <div class="end-card">
+    <div class="end-figure" id="endFigure"></div>
+    <div class="eyebrow" id="endEyebrow">Checkmate</div>
+    <h2 id="endTitle">Victory</h2>
+    <p id="endSub"></p>
+    <div class="end-actions">
+      <button class="btn primary" id="btnRematch"><b>Rematch</b><small id="rematchNote">Sides swap</small></button>
+      <button class="btn" id="btnMenu"><b>Main menu</b></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="settingsOverlay">
+  <div class="panel-card">
+    <h3>Settings</h3>
+    <label class="row"><span>Music</span><input type="range" id="volMusic" min="0" max="1" step="0.05"></label>
+    <label class="row"><span>Effects</span><input type="range" id="volSfx" min="0" max="1" step="0.05"></label>
+    <label class="row check"><span>Fast animations</span><input type="checkbox" id="optFast"></label>
+    <label class="row check"><span>Particles &amp; screen shake</span><input type="checkbox" id="optFx"></label>
+    <button class="btn small primary" data-close>Done</button>
+  </div>
+</div>
+
+<div class="overlay" id="rulesOverlay">
+  <div class="panel-card wide">
+    <h3>How to play</h3>
+    <p class="lead">It is chess: trap the enemy King to win. On top of that, every hero has a <b>power</b>. Powers cost <b class="mana-word">mana</b>: you gain 1 each turn and can hold up to 6. Using a power <b>is</b> your move for that turn. Powers never kill. Only attacks kill.</p>
+    <div class="codex" id="codex"></div>
+    <button class="btn small primary" data-close>Got it</button>
+  </div>
+</div>
+
+<div class="overlay" id="confirmOverlay">
+  <div class="panel-card">
+    <h3 id="confirmTitle">Surrender?</h3>
+    <p id="confirmText">Your opponent wins this battle.</p>
+    <div class="end-actions">
+      <button class="btn small danger" id="confirmYes">Surrender</button>
+      <button class="btn small" data-close>Keep fighting</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<canvas id="fx"></canvas>
+<div id="defs"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
