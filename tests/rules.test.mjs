@@ -1,6 +1,6 @@
 // Rules tests. Run: node tests/rules.test.mjs
-import { CONFIG } from '../js/config.js';
 import * as R from '../js/rules.js';
+const { CONFIG } = R;
 
 let pass = 0, fail = 0;
 const t = (name, cond, extra = '') => {

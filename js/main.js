@@ -1,13 +1,13 @@
 // WARBOARD — the game shell: screens, board, input, animation playback, clock, online.
 // The rules engine (rules.js) decides; this file only shows what it decided.
 
-import { CONFIG } from './config.js';
-import * as R from './rules.js';
-import { defsSVG, figureSVG, TEAM } from './art.js';
-import * as FX from './fx.js';
-import { sfx, unlockAudio, startMusic, setVolume, vol } from './audio.js';
-import { Link, makeCode } from './net.js';
-import { chooseAction } from './ai.js';
+import { CONFIG } from './config.js?v=5';
+import * as R from './rules.js?v=5';
+import { defsSVG, figureSVG, TEAM } from './art.js?v=5';
+import * as FX from './fx.js?v=5';
+import { sfx, unlockAudio, startMusic, setVolume, vol } from './audio.js?v=5';
+import { Link, makeCode } from './net.js?v=5';
+import { chooseAction } from './ai.js?v=5';
 
 const $ = (s) => document.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms * speed()));

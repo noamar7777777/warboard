@@ -5,7 +5,8 @@
 // Squares are 0..63: index = rank * 8 + file. Rank 0 is Blue's back rank.
 // Blue moves first and walks "up" (+rank); Red walks "down".
 
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=5';
+export { CONFIG }; // tests reach the same instance through here
 
 export const TYPES = ['minion', 'warrior', 'assassin', 'sniper', 'archmage', 'king'];
 export const SIDES = ['b', 'r'];

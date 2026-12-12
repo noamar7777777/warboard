@@ -3,7 +3,7 @@
 // material, pieces left hanging, mana in hand, centre and Minion progress.
 // It knows every power, because it searches the same legal actions you get.
 
-import * as R from './rules.js';
+import * as R from './rules.js?v=5';
 
 const VAL = { minion: 1, assassin: 3.1, sniper: 3.3, warrior: 5, archmage: 9, king: 0 };
 const MATE = 10000;
